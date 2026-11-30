@@ -1,9 +1,14 @@
-Two fixes against the pinned live-build (da16d81ed):
+Three fixes against the pinned live-build (da16d81ed):
 
 1. arm64 is missing from the list of architectures that fetch the graphical
    d-i, so --debian-installer-gui=true silently produced a text-only installer.
 2. The exclude list is only created by the commands that append to it, so an
    empty list makes the following read fail.
+3. The udeb removal quoted its glob, so nothing on the exclude list was ever
+   removed from the pool. That left netcfg-static on the ISO, which can win over
+   netcfg and leaves the installer with no DHCP, only manual configuration.
+   The list itself comes from config/debian-installer/udeb_exclude, as this
+   live-build has no data/debian-cd/trixie.
 
 --- /usr/lib/live/build/installer_debian-installer	2021-09-08 08:33:36.179278047 +0100
 +++ /usr/lib/live/build/installer_debian-installer	2021-09-08 08:34:04.751324009 +0100
@@ -24,3 +29,12 @@ Two fixes against the pinned live-build (da16d81ed):
  
  	# Excluding udebs
  	for LOCATION in /usr/share/live/build/data/debian-cd "${LIVE_BUILD}/data/debian-cd"
+@@ -642,7 +643,7 @@
+ 	# Remove all udebs to be excluded from inclusion
+ 	Echo_debug "Removing excluded udebs"
+ 	while read EXCLUDE; do
+-		rm -f "${EXCLUDE}_*.udeb"
++		rm -f "${EXCLUDE}"_*.udeb
+ 	done < exclude
+ 
+ 	# Sort udebs into alphabetised pool structure

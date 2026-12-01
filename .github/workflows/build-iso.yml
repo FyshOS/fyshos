@@ -1,5 +1,10 @@
 name: Build ISO (Intel)
-on: push
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
 
 jobs:
   build-iso:
@@ -19,25 +24,48 @@ jobs:
           patch scripts/build/installer_debian-installer < ../installer.patch
           patch scripts/build/binary_grub-efi < ../grub-efi.patch
           make && sudo make install
+      - name: Work out version
+        id: version
+        run: |
+          # A pushed tag (v0.1, v0.1-rc1) is a release, anything else is a testing build
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            VERSION="$GITHUB_REF_NAME"
+            LABEL="$VERSION"
+            TAG="$VERSION"
+            case "$VERSION" in
+              *-*) PRERELEASE=true ;;
+              *) PRERELEASE=false ;;
+            esac
+          else
+            VERSION=develop
+            LABEL="$(date +'%Y-%m-%d_%H:%M')"
+            TAG=testing
+            PRERELEASE=true
+          fi
+          {
+            echo "VERSION=$VERSION"
+            echo "LABEL=$LABEL"
+            echo "TAG=$TAG"
+            echo "PRERELEASE=$PRERELEASE"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Config
         run: |
           sudo lb clean
-          ./prep.sh
+          ./prep.sh x86_64 "${{ steps.version.outputs.VERSION }}"
       - name: Build
         run: |
           sudo lb build
 
-      - name: Get current date
-        id: date
-        run: echo "DATE=$(date +'%Y-%m-%d_%H:%M')" >> "$GITHUB_OUTPUT"
       - name: Rename release files
-        run: mv live-image-amd64.hybrid.iso FyshOS-${{ steps.date.outputs.DATE }}-amd64.hybrid.iso
+        run: mv live-image-amd64.hybrid.iso FyshOS-${{ steps.version.outputs.LABEL }}-amd64.hybrid.iso
       - name: Upload
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: testing
+          tag_name: ${{ steps.version.outputs.TAG }}
+          prerelease: ${{ steps.version.outputs.PRERELEASE }}
           files: |
-            FyshOS-${{ steps.date.outputs.DATE }}-amd64.hybrid.iso
+            FyshOS-${{ steps.version.outputs.LABEL }}-amd64.hybrid.iso
 
       - name: Config 32bit
         run: |
@@ -50,16 +78,17 @@ jobs:
           sed -i 's/^grub-efi-amd64$/grub-pc/' config/package-lists/utils.list.chroot
 
           sudo lb clean --purge
-          ./prep.sh i386
+          ./prep.sh i386 "${{ steps.version.outputs.VERSION }}"
       - name: Build 32bit
         run: |
           sudo lb build
 
       - name: Rename release files 32bit
-        run: mv live-image-i386.hybrid.iso FyshOS-${{ steps.date.outputs.DATE }}-i386.hybrid.iso
+        run: mv live-image-i386.hybrid.iso FyshOS-${{ steps.version.outputs.LABEL }}-i386.hybrid.iso
       - name: Upload 32bit
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: testing
+          tag_name: ${{ steps.version.outputs.TAG }}
+          prerelease: ${{ steps.version.outputs.PRERELEASE }}
           files: |
-            FyshOS-${{ steps.date.outputs.DATE }}-i386.hybrid.iso
+            FyshOS-${{ steps.version.outputs.LABEL }}-i386.hybrid.iso

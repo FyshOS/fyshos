@@ -1,5 +1,10 @@
 name: Build ISO (Arm)
-on: push
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
 
 jobs:
   build-iso:
@@ -19,6 +24,31 @@ jobs:
           patch scripts/build/installer_debian-installer < ../installer.patch
           patch scripts/build/binary_grub-efi < ../grub-efi.patch
           make && sudo make install
+      - name: Work out version
+        id: version
+        run: |
+          # A pushed tag (v0.1, v0.1-rc1) is a release, anything else is a testing build
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            VERSION="$GITHUB_REF_NAME"
+            LABEL="$VERSION"
+            TAG="$VERSION"
+            case "$VERSION" in
+              *-*) PRERELEASE=true ;;
+              *) PRERELEASE=false ;;
+            esac
+          else
+            VERSION=develop
+            LABEL="$(date +'%Y-%m-%d_%H:%M')"
+            TAG=testing
+            PRERELEASE=true
+          fi
+          {
+            echo "VERSION=$VERSION"
+            echo "LABEL=$LABEL"
+            echo "TAG=$TAG"
+            echo "PRERELEASE=$PRERELEASE"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Config Arm 64bit
         run: |
           cp auto/config-arm64 auto/config
@@ -31,20 +61,18 @@ jobs:
           sed -i 's/LB_BOOTLOADERS=""/LB_BOOTLOADERS="grub-efi"/g' config/binary
 
           sudo lb clean --purge
-          ./prep.sh arm64
+          ./prep.sh arm64 "${{ steps.version.outputs.VERSION }}"
       - name: Build Arm 64bit
         run: |
           sudo lb build
 
-      - name: Get current date
-        id: date
-        run: echo "DATE=$(date +'%Y-%m-%d_%H:%M')" >> "$GITHUB_OUTPUT"
       - name: Rename release files Arm 64bit
-        run: mv live-image-arm64.hybrid.iso FyshOS-${{ steps.date.outputs.DATE }}-arm64.hybrid.iso
+        run: mv live-image-arm64.hybrid.iso FyshOS-${{ steps.version.outputs.LABEL }}-arm64.hybrid.iso
       - name: Upload Arm 64bit
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: testing
+          tag_name: ${{ steps.version.outputs.TAG }}
+          prerelease: ${{ steps.version.outputs.PRERELEASE }}
           files: |
-            FyshOS-${{ steps.date.outputs.DATE }}-arm64.hybrid.iso
+            FyshOS-${{ steps.version.outputs.LABEL }}-arm64.hybrid.iso
 

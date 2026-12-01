@@ -1,12 +1,49 @@
 #!/bin/sh
 
-ARCH="${1:-x86_64}"
+# Usage: ./prep.sh [arch] [version]
+#
+# version is a release tag such as "v0.1". Leave it out for a development build.
 
-convert -font open-sans-bold -pointsize 22 -fill white -weight bold -draw "text 405,47 \"$ARCH\" " ./img/splash.png splash-tmp.png
-export DATE="`date "+%Y-%m-%d %H:%M:%S %Z"`"
-convert -font open-sans-bold -pointsize 15 -fill white -weight bold -draw "text 191,107 \"Built: ${DATE}\" " ./splash-tmp.png ./config/includes.binary/isolinux/splash.png
-rm splash-tmp.png
+set -e
+
+ARCH="${1:-x86_64}"
+VERSION="${2:-develop}"
+
+if [ "$VERSION" = "develop" ]; then
+	LABEL="(develop)"
+	VOLUME="FyshOS `date "+%Y%m%d-%H:%M"`"
+else
+	LABEL="$VERSION"
+	VOLUME="FyshOS $VERSION"
+fi
+
+ISOLINUX_SPLASH=./config/includes.binary/isolinux/splash.png
+GRUB_SPLASH=./config/includes.binary/boot/grub/splash.png
+
+# BIOS boot (isolinux): version, architecture and build date beside the logo
+DATE="`date "+%Y-%m-%d %H:%M:%S %Z"`"
+convert ./img/splash.png -font open-sans-bold -fill white -weight bold \
+	-pointsize 22 -draw "text 286,47 \"$LABEL $ARCH\"" \
+	-pointsize 15 -draw "text 191,107 \"Built: ${DATE}\"" \
+	$ISOLINUX_SPLASH
+
+# UEFI boot (grub): the theme draws its own title across the top of the screen,
+# so the same block of text is moved down to sit clear of it.
+convert $ISOLINUX_SPLASH -crop 449x100+191+15 +repage splash-text.png
+convert $ISOLINUX_SPLASH -fill black -draw "rectangle 191,15 639,114" \
+	splash-text.png -geometry +191+65 -composite $GRUB_SPLASH
+rm splash-text.png
+
+# Report the version on the running system (fastfetch, hostnamectl etc)
+OS_RELEASE=./config/includes.chroot/usr/lib/os-release
+sed -i '/^VERSION=/d; /^VERSION_ID=/d' $OS_RELEASE
+if [ "$VERSION" = "develop" ]; then
+	sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="FyshOS"/' $OS_RELEASE
+else
+	sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"FyshOS $VERSION\"/" $OS_RELEASE
+	echo "VERSION=\"$VERSION\"" >> $OS_RELEASE
+	echo "VERSION_ID=\"${VERSION#v}\"" >> $OS_RELEASE
+fi
 
 # Keep the ISO volume label in step with the build (max 32 chars)
-lb config --iso-volume "FyshOS `date "+%Y%m%d-%H:%M"`"
-
+lb config --iso-volume "$VOLUME"

@@ -34,6 +34,23 @@ convert $ISOLINUX_SPLASH -fill black -draw "rectangle 191,15 639,114" \
 	splash-text.png -geometry +191+65 -composite $GRUB_SPLASH
 rm splash-text.png
 
+# Installer banner: the version sits after the name, with the pair centred
+GRAPHICS=./config/includes.installer/usr/share/graphics
+WIDTH=`convert -font open-sans-bold -pointsize 22 label:"$LABEL" -format "%w" info:`
+LEFT=$(( 400 - (95 + WIDTH) / 2 ))
+for VARIANT in "" "_dark"; do
+	BASE=./img/installer$VARIANT.png
+	BACKGROUND=`convert $BASE -format "%[pixel:p{200,37}]" info:`
+	convert $BASE -crop 85x75+274+0 +repage installer-name.png
+	convert $BASE -fill "$BACKGROUND" -draw "rectangle 274,0 358,74" \
+		installer-name.png -geometry +$LEFT+0 -composite \
+		-font open-sans-bold -pointsize 22 -fill white -weight bold \
+		-draw "text $(( LEFT + 95 )),47 \"$LABEL\"" \
+		$GRAPHICS/logo_installer$VARIANT.png
+	cp $GRAPHICS/logo_installer$VARIANT.png $GRAPHICS/logo_debian$VARIANT.png
+done
+rm installer-name.png
+
 # Report the version on the running system (fastfetch, hostnamectl etc)
 OS_RELEASE=./config/includes.chroot/usr/lib/os-release
 sed -i '/^VERSION=/d; /^VERSION_ID=/d' $OS_RELEASE

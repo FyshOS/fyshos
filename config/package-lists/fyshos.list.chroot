@@ -18,4 +18,12 @@ fyles
 # the i386 image is built from, so the archive carries no i386 build of it.
 #nif ARCHITECTURE i386
 surfy
+
+# Media playback for the webview.
+gstreamer1.0-plugins-base
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+gstreamer1.0-libav
+gstreamer1.0-gl
+gstreamer1.0-pulseaudio
 #endif

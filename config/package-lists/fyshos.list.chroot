@@ -9,10 +9,12 @@ tyde
 # and the installer enables fin in-target (config/includes.installer/preseed.cfg).
 fin
 
+calculator
 fyne-applications
 fyneterm
 fyshsaver
 fyles
+textedit
 
 # The web browser. Its webview needs a newer WPE WebKit than the bookworm base
 # the i386 image is built from, so the archive carries no i386 build of it.

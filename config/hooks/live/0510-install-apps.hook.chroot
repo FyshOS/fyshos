@@ -31,8 +31,6 @@ sudo mv ~/go/bin/fyne /usr/local/bin
 FYNE=/usr/local/bin/fyne
 
 # utilities
-fyne_install github.com/fyshos/calculator@latest
-fyne_install github.com/fyshos/textedit@latest
 fyne_install github.com/fyshos/focus@latest
 fyne_install github.com/fyshos/movies@latest
 fyne_install github.com/andydotxyz/slydes@latest

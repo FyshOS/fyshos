@@ -18,6 +18,6 @@ and installer.
 
 Note that the default `user` has password `live`.
 
-![](img/boot.png)
-![](img/fastfetch.png)
+![](https://fyshos.com/img/desktop.png)
+![](https://fyshos.com/img/login.png)
 

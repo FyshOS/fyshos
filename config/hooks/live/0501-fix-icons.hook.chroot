@@ -2,4 +2,9 @@
 
 set -e
 
-sudo sed -i 's/mini.xterm/xterm-color/g' /usr/share/applications/debian-xterm.desktop
+# fish is a shell, not an application - keep it out of the launcher.
+echo "NoDisplay=true" >> /usr/share/applications/fish.desktop
+
+# fyneterm is the system terminal. Its package provides x-terminal-emulator so
+# nothing pulls in xterm; this makes it the command that name runs as well.
+update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/fyneterm 50

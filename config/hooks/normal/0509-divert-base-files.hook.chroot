@@ -1,0 +1,31 @@
+#!/bin/sh
+
+# Debian's base-files package owns the files that say which system this is.
+# It writes /usr/lib/os-release back on every upgrade (each Debian point
+# release), and asks about /etc/issue and /etc/issue.net whenever its own copy
+# changes. Divert all three so the Debian files live on beside ours as
+# <name>.debian and ours stay in place.
+#
+# prep.sh fills in the version fields of os-release.fyshos before the build.
+
+set -e
+
+for FILE in /usr/lib/os-release /etc/issue /etc/issue.net; do
+	dpkg-divert --local --rename --divert $FILE.debian --add $FILE
+done
+
+# Third party apt repository instructions and unattended-upgrades look up the
+# Debian codename we are based on, so carry it over.
+CODENAME=$(. /usr/lib/os-release.debian && echo "$VERSION_CODENAME")
+
+mv /usr/lib/os-release.fyshos /usr/lib/os-release
+if [ -n "$CODENAME" ]; then
+	echo "VERSION_CODENAME=$CODENAME" >> /usr/lib/os-release
+fi
+
+# The console login prompt. agetty fills in \S from os-release each time, so
+# this follows the version without being rebuilt.
+printf '%s\n\n' '\S{PRETTY_NAME} \n \l' > /etc/issue
+
+# Shown to remote logins, where nothing expands escapes - so write it out.
+(. /usr/lib/os-release && echo "$PRETTY_NAME") > /etc/issue.net

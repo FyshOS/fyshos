@@ -51,11 +51,13 @@ for VARIANT in "" "_dark"; do
 done
 rm installer-name.png
 
-# Report the version on the running system (fastfetch, hostnamectl etc)
-OS_RELEASE=./config/includes.chroot/usr/lib/os-release
+# Report the version on the running system (fastfetch, hostnamectl etc).
+# The 0509-divert-base-files hook puts this file in place as /usr/lib/os-release.
+OS_RELEASE=./config/includes.chroot/usr/lib/os-release.fyshos
 sed -i '/^VERSION=/d; /^VERSION_ID=/d' $OS_RELEASE
 if [ "$VERSION" = "develop" ]; then
-	sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="FyshOS"/' $OS_RELEASE
+	sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="FyshOS (develop)"/' $OS_RELEASE
+	echo 'VERSION="develop"' >> $OS_RELEASE
 else
 	sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"FyshOS $VERSION\"/" $OS_RELEASE
 	echo "VERSION=\"$VERSION\"" >> $OS_RELEASE

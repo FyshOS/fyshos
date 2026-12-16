@@ -1,0 +1,5 @@
+# libdecor recommends a plugin to draw Wayland client decorations, and the
+# default one is GTK. Nothing here runs on Wayland yet, so keep them all out.
+Package: libdecor-0-plugin-1-*
+Pin: release *
+Pin-Priority: -1
